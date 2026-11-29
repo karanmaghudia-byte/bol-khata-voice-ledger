@@ -3,3 +3,5 @@ vosk
 pytest
 gTTS
 espeakng-loader
+numpy
+onnxruntime

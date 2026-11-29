@@ -11,9 +11,9 @@ Then "शर्मा जी का कितना बाकी है" gets a 
 
     docker compose up --build
 
-Docker status: the Dockerfile and docker-compose.yml have not been tested yet. A clean install and startup were checked on a plain Python 3.11 image using the same steps. If `docker compose up --build` fails, run the same steps by hand:
+Docker status: `docker compose build`, `docker compose up` and a spoken test with synthetic audio (`scripts/container_flow.py`) passed on a GitHub-hosted Linux runner for the version before the neural read-back voice was added (see the Docker check workflow runs under the Actions tab). The Docker check runs again on every push; the result for the latest version is shown there. The test confirms both speech models and the Hindi read-back voice are present in the container and that the spoken flow works end to end. It has not been run on Windows, macOS or Docker Desktop, and it does not measure accuracy on real voices. If `docker compose up --build` fails on your machine, run the same steps by hand:
 
-    pip install "flask>=3,<4" vosk gunicorn espeakng-loader
+    pip install "flask>=3,<4" vosk gunicorn espeakng-loader numpy onnxruntime
     MODEL_DIR=./models python scripts/get_models.py
     MODEL_DIR=./models python app/server.py
 
@@ -32,7 +32,7 @@ AI-assisted development, during the hackathon, for Karan Maghudia (the entry own
 - `app/bolparse.py`: rule-based parser for Hindi number words (डेढ़ सौ, ढाई हज़ार, साढ़े तीन सौ...), Roman Hinglish and English, customer name, and credit / payment / balance intent. Missing name, amount or intent makes the app ask again instead of guessing.
 - Confirm step: a draft lives only in memory, is single use (a second "yes" cannot save twice), and only confirmed entries go to SQLite.
 - Balance = credit given minus payments received.
-- Read-back is spoken by an offline Hindi voice (eSpeak NG) served by the app, so it does not depend on the device having a Hindi voice. It sounds robotic. The device's own Hindi voice is the second choice, and the text is always shown on screen.
+- Read-back is spoken by an offline Hindi neural voice (Indic Tiny TTS Hindi, female voice, run on the CPU with ONNX Runtime; model files are downloaded with the speech models). If that model is missing, the app falls back to the offline eSpeak NG voice (robotic), then to the device's own Hindi voice. The text is always shown on screen. The voice is a synthetic voice, not a recording of a person you know; its quality on a real shop counter and on other Hindi sentences has not been measured.
 
 ## Tests
 
@@ -44,6 +44,8 @@ AI-assisted development, during the hackathon, for Karan Maghudia (the entry own
 - `tests/test_behaviours.py`: typed text through the API: name correction, cancel, missing details, duplicate yes, payment larger than the balance, data kept after restart.
 - `tests/test_e2e_audio.py`: audio files through speech to text, parse, confirm, correct, balance. The audio is synthetic text-to-speech (`tests/make_audio.py`), so this shows the pipeline works, not accuracy on real voices.
 - `tests/browser/e2e.js` and `tests/browser/typed.js`: the spoken flow and the typed fallback box in a browser.
+- `tests/test_neural_voice.py`: the read-back voice produces audio (skipped if the voice model is not downloaded).
+- `scripts/container_flow.py`: the same spoken flow against a running container; the Docker check workflow runs it.
 - `scripts/run_checks.sh` runs the checks in one go.
 
 ## Licence

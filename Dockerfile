@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 WORKDIR /srv
-RUN pip install --no-cache-dir "flask>=3,<4" vosk gunicorn espeakng-loader
+RUN pip install --no-cache-dir "flask>=3,<4" vosk gunicorn espeakng-loader numpy onnxruntime
 # Offline speech models for speech to text (Vosk small Hindi and Indian English). No keys needed.
 # If the download fails the app still starts and says the speech model is missing; the typed fallback keeps working.
 COPY scripts/get_models.py scripts/get_models.py
