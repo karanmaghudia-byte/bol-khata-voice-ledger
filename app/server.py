@@ -54,10 +54,11 @@ def transcribe(wav_bytes, lang):
 
 
 def tts_wav(text):
-    """Offline Hindi speech (eSpeak NG, no key, no voice download). Returns WAV bytes, or None if unavailable."""
+    """Offline Hindi read-back: the Indic Tiny TTS female voice, or eSpeak NG if that model is not installed. Returns WAV bytes, or None."""
     import espeak_tts
+    import neural_tts
     with _model_lock:
-        return espeak_tts.synth_wav(text)
+        return neural_tts.synth_wav(text) or espeak_tts.synth_wav(text)
 
 
 def readback(d):
