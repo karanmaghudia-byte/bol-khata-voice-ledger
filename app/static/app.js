@@ -1,8 +1,10 @@
 // Bol Khata front end: record with the mic, send to the offline recogniser, read back, confirm by voice.
+if (location.search.includes("demo")) document.body.classList.add("demo");
 const $ = (id) => document.getElementById(id);
 const state = { draftId: null, busy: false };
 
 function setStatus(t) { $("status").textContent = t; }
+function setStep(n, done) { [1, 2, 3].forEach((i) => { const el = $("step" + i); el.classList.toggle("on", i === n && !done); el.classList.toggle("done", done || i < n); }); }
 function show(id, on) { $(id).classList.toggle("hidden", !on); }
 
 // ---------- speaking out loud ----------
@@ -124,7 +126,7 @@ async function post(url, body) {
 }
 
 function showDraft(d) {
-  state.draftId = d.draft_id;
+  state.draftId = d.draft_id; setStep(2);
   $("draftText").textContent = d.readback;
   show("draft", true); show("answer", false);
 }
@@ -146,7 +148,7 @@ async function handleEntry(text) {
 
 async function confirmByVoice() {
   try {
-    setStatus("हाँ या नहीं बोलिए… (listening)");
+    setStep(3); setStatus("हाँ या नहीं बोलिए… (listening)");
     const text = await listen();
     $("heard").textContent = text ? "सुना: " + text : "";
     if (!text) { setStatus("जवाब नहीं सुना। नीचे बटन दबाइए या माइक दबाकर बोलिए।"); return; }
@@ -157,7 +159,7 @@ async function confirmByVoice() {
 async function handleReply(text) {
   const { status, json } = await post(`/api/draft/${state.draftId}/reply`, { text });
   if (status === 404) { setStatus("यह एंट्री पहले ही सेव हो चुकी है।"); show("draft", false); return; }
-  if (json.saved) { state.draftId = null; show("draft", false); $("answer").textContent = json.say; show("answer", true); setStatus("सेव हो गया ✔"); refreshLedger(); return speak(json.say); }
+  if (json.saved) { state.draftId = null; show("draft", false); $("answer").textContent = json.say; show("answer", true); setStatus("सेव हो गया ✔"); setStep(3, true); refreshLedger(); return speak(json.say); }
   if (json.draft_id && json.readback && !json.unclear) { showDraft(json); setStatus("बदल दिया। फिर से सुनिए।"); await speak(json.readback); return confirmByVoice(); }
   if (json.discarded) { state.draftId = null; show("draft", false); setStatus(json.say); return speak(json.say); }
   setStatus(json.say); await speak(json.say); return confirmByVoice();
@@ -167,7 +169,7 @@ async function onMic() {
   if (state.busy) return; state.busy = true;
   try {
     if (state.draftId) { await confirmByVoice(); return; }
-    show("answer", false);
+    show("answer", false); setStep(1);
     setStatus("बोलिए… (listening)");
     const text = await listen();
     await handleEntry(text);
@@ -176,10 +178,15 @@ async function onMic() {
 
 async function refreshLedger() {
   const j = await (await fetch("/api/ledger")).json();
-  $("ledger").querySelector("tbody").innerHTML = j.customers.map((c) => `<tr><td></td><td>${c.balance}</td></tr>`).join("");
-  [...$("ledger").querySelectorAll("tbody tr")].forEach((tr, i) => (tr.firstChild.textContent = j.customers[i].name));
+  const tb = $("ledger").querySelector("tbody"); tb.innerHTML = "";
+  j.customers.forEach((c) => {
+    const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
+    const av = document.createElement("span"); av.className = "av"; av.textContent = [...c.name][0] || "?";
+    a.append(av, document.createTextNode(c.name)); b.textContent = c.balance; tr.append(a, b); tb.appendChild(tr);
+  });
+  $("emptyNote").classList.toggle("hidden", j.customers.length > 0);
   $("recent").innerHTML = "";
-  j.recent.forEach((r) => { const li = document.createElement("li"); li.textContent = `${r.name}: ${r.kind === "credit" ? "उधार" : "जमा"} ₹${r.amount}`; $("recent").appendChild(li); });
+  j.recent.forEach((r) => { const li = document.createElement("li"); li.className = r.kind === "credit" ? "credit" : "pay"; li.textContent = `${r.name}: ${r.kind === "credit" ? "उधार" : "जमा"} ₹${r.amount}`; $("recent").appendChild(li); });
 }
 
 $("mic").addEventListener("click", onMic);
