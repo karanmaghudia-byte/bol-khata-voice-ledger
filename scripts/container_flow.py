@@ -28,6 +28,8 @@ def check(cond, msg):
     if not cond:
         sys.exit(1)
 
+page, ctype = call("/")
+check(b"Bol Khata" in page and "text/html" in ctype, "main page loads and shows the app")
 h = js("/api/health")
 print("health:", h)
 check(h.get("ok") and all(h["models"].values()), "speech models present in the container")
