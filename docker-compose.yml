@@ -1,0 +1,12 @@
+services:
+  bolkhata:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      BOLKHATA_DB: /data/bolkhata.db
+    volumes:
+      - bolkhata-data:/data
+    restart: unless-stopped
+volumes:
+  bolkhata-data:

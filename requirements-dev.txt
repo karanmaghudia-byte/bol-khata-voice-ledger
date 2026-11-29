@@ -1,0 +1,5 @@
+flask>=3,<4
+vosk
+pytest
+gTTS
+espeakng-loader
